@@ -6,15 +6,32 @@
   const answerButtons = document.querySelectorAll('[data-answer]');
   const modeButtons = document.querySelectorAll('[data-mode]');
   const dimensions = { inputs: 4, depth: 2, outputs: 2 };
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const frameDuration = 950;
   let graph;
-  let jacobians;
   let mode = 'forward';
-  let seed = 0;
+  let timeline = [];
+  let cursor = 0;
+  let timer = null;
+
+  function clearPlayback() {
+    window.clearTimeout(timer);
+    timer = null;
+  }
+
+  function showQuestion() {
+    clearPlayback();
+    timeline = [];
+    byId('quiz').hidden = false;
+    for (const id of ['proof', 'trace-summary', 'trace-player']) byId(id).hidden = true;
+    for (const button of answerButtons) button.setAttribute('aria-pressed', 'false');
+    window.highlightSweepDiagram(byId('graph'), null, mode);
+  }
 
   function showGraph(announce = true) {
     graph = window.SweepMath.makeGraph(dimensions.inputs, dimensions.outputs, Math.random, dimensions.depth);
-    jacobians = window.SweepMath.derivatives(graph);
     window.renderSweepDiagram(byId('graph'), graph);
+    showQuestion();
     for (const [kind, count] of Object.entries(dimensions)) {
       byId(kind).value = count;
     }
@@ -22,8 +39,6 @@
       const next = dimensions[button.dataset.size] + Number(button.dataset.delta);
       button.disabled = next < 1 || next > 4;
     }
-    for (const button of answerButtons) button.setAttribute('aria-pressed', 'false');
-    byId('proof').hidden = true;
     if (announce) {
       const describe = (n, unit) => `${n} ${unit}${n === 1 ? '' : 's'}`;
       const { inputs, depth, outputs } = dimensions;
@@ -39,31 +54,111 @@
     return cell;
   }
 
-  function drawMatrix() {
+  function buildTimeline() {
     const inputs = graph.layers[0];
     const outputs = graph.layers.at(-1);
     const forward = mode === 'forward';
+    const seeds = forward ? inputs : outputs;
+    const destinations = forward ? outputs : inputs;
+    const nodes = new Map(graph.layers.flat().map(node => [node.id, node]));
+    return seeds.flatMap((seedNode, seed) => {
+      return window.SweepMath.traceSweep(graph, mode, seed).map(frame => {
+        const endpoint = destinations.findIndex(node => node.id === frame.nodeId);
+        const cell = endpoint < 0 ? null : {
+          row: forward ? endpoint : seed,
+          column: forward ? seed : endpoint,
+        };
+        const sourceLabels = frame.neighbors.map(id => nodes.get(id).label);
+        return { ...frame, label: nodes.get(frame.nodeId).label, sourceLabels, seedLabel: seedNode.label, seedIndex: seed, cell };
+      });
+    });
+  }
+
+  function drawMatrix(frame) {
+    const inputs = graph.layers[0];
+    const outputs = graph.layers.at(-1);
+    const forward = mode === 'forward';
+    // Seeking to a seed must reconstruct exactly the cells reached by that point.
+    const values = outputs.map(() => Array(inputs.length).fill(null));
+    for (const step of timeline.slice(0, cursor + 1)) {
+      if (step.cell) values[step.cell.row][step.cell.column] = step.value;
+    }
     const table = byId('matrix');
     table.replaceChildren();
     const header = table.createTHead().insertRow();
     header.append(makeCell('th', '∂y/∂x', false, 'col'));
     inputs.forEach((node, j) => {
-      header.append(makeCell('th', node.label, forward && seed === j, 'col'));
+      header.append(makeCell('th', node.label, forward && frame.seedIndex === j, 'col'));
     });
     const body = table.createTBody();
     outputs.forEach((node, i) => {
       const row = body.insertRow();
-      row.append(makeCell('th', node.label, !forward && seed === i, 'row'));
-      jacobians[mode][i].forEach((value, j) => {
-        row.append(makeCell('td', value.toFixed(2), forward ? seed === j : seed === i));
+      row.append(makeCell('th', node.label, !forward && frame.seedIndex === i, 'row'));
+      values[i].forEach((value, j) => {
+        let text = '·';
+        if (value !== null) text = (value > 0 && value < 0.005) ? value.toExponential(1) : value.toFixed(2);
+        const td = makeCell('td', text, forward ? frame.seedIndex === j : frame.seedIndex === i);
+        if (value === null) td.setAttribute('aria-label', 'Pending');
+        if (frame.cell?.row === i && frame.cell.column === j) td.classList.add('just-filled');
+        row.append(td);
       });
     });
-    for (const button of modeButtons) {
-      button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
+  }
+
+  function formatFactor(value) {
+    if (value > 0 && value < 0.01) return value.toExponential(1);
+    return String(Number(value.toFixed(2)));
+  }
+
+  function drawEquation(readout, frame, count) {
+    const derivative = mode === 'forward'
+      ? `∂${frame.label}/∂${frame.seedLabel}`
+      : `∂${frame.seedLabel}/∂${frame.label}`;
+    if (frame.seed) {
+      readout.textContent = derivative + ' = 1' + (count > 1 ? ' · other seeds = 0' : '');
+      return;
     }
-    const seeds = forward ? inputs : outputs;
-    byId('seed-caption').textContent = `Seed ${seeds[seed].label} = 1 · ${forward ? 'Column' : 'Row'} ${seed + 1} of ${seeds.length}`;
-    byId('next-seed').disabled = seeds.length === 1;
+    readout.replaceChildren(derivative + ' ≈ ');
+    frame.factors.forEach(({ local, carried }, i) => {
+      const term = document.createElement('span');
+      term.className = 'chain-term';
+      const source = document.createElement('small');
+      source.textContent = frame.sourceLabels[i];
+      term.append(source, formatFactor(local) + '×' + formatFactor(carried));
+      if (i) readout.append(' + ');
+      readout.append(term);
+    });
+    readout.append(' ≈ ' + formatFactor(frame.value));
+  }
+
+  function showFrame(index, autoplay) {
+    clearPlayback();
+    cursor = index;
+    const frame = timeline[cursor];
+    const finished = cursor === timeline.length - 1;
+    const playing = autoplay && !finished;
+    const forward = mode === 'forward';
+    const count = forward ? dimensions.inputs : dimensions.outputs;
+    byId('seed-caption').textContent = `${forward ? 'Forward' : 'Reverse'} · Sweep ${frame.seedIndex + 1}/${count} · Seed ${frame.seedLabel}${finished ? ' · Done' : ''}`;
+    const readout = byId('calculation');
+    readout.setAttribute('aria-live', playing ? 'off' : 'polite');
+    drawEquation(readout, frame, count);
+    byId('play').textContent = playing ? 'Pause' : 'Play';
+    byId('play').disabled = finished;
+    byId('step').disabled = finished;
+    byId('next-seed').disabled = count === 1;
+    const svg = byId('graph');
+    svg.dataset.playing = String(playing);
+    window.highlightSweepDiagram(svg, frame, mode);
+    drawMatrix(frame);
+    if (playing) timer = window.setTimeout(() => showFrame(cursor + 1, true), frameDuration);
+  }
+
+  function startMode(direction, autoplay) {
+    mode = direction;
+    for (const button of modeButtons) button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
+    timeline = buildTimeline();
+    showFrame(0, autoplay);
   }
 
   function answer(choice) {
@@ -80,12 +175,14 @@
     for (const button of answerButtons) {
       button.setAttribute('aria-pressed', String(button.dataset.answer === choice));
     }
-    mode = winner === 'tie' ? 'forward' : winner;
-    seed = 0;
-    drawMatrix();
-    byId('proof').hidden = false;
+    byId('quiz').hidden = true;
+    for (const id of ['proof', 'trace-summary', 'trace-player']) byId(id).hidden = false;
+    byId('announcement').textContent = '';
+    startMode(winner === 'tie' ? 'forward' : winner, !reducedMotion.matches);
     byId('verdict').focus({ preventScroll: true });
-    byId('proof').scrollIntoView({ block: 'nearest' });
+    if (byId('trace-summary').getBoundingClientRect().top < 0) {
+      byId('trace-summary').scrollIntoView({ block: 'start', behavior: 'instant' });
+    }
   }
 
   for (const button of sizeButtons) {
@@ -98,17 +195,25 @@
     button.addEventListener('click', () => answer(button.dataset.answer));
   }
   for (const button of modeButtons) {
-    button.addEventListener('click', () => {
-      mode = button.dataset.mode;
-      seed = 0;
-      drawMatrix();
-    });
+    button.addEventListener('click', () => startMode(button.dataset.mode, timer !== null));
   }
+  byId('play').addEventListener('click', () => showFrame(cursor, timer === null));
+  byId('step').addEventListener('click', () => showFrame(cursor + 1, false));
+  byId('replay').addEventListener('click', () => showFrame(0, !reducedMotion.matches));
+  byId('predict-again').addEventListener('click', () => {
+    showQuestion();
+    answerButtons[0].focus();
+  });
   byId('next-seed').addEventListener('click', () => {
     const count = mode === 'forward' ? dimensions.inputs : dimensions.outputs;
-    seed = (seed + 1) % count;
-    drawMatrix();
+    const seed = (timeline[cursor].seedIndex + 1) % count;
+    showFrame(timeline.findIndex(frame => frame.seedIndex === seed), timer !== null);
   });
+  function pauseIfPlaying() {
+    if (timer !== null) showFrame(cursor, false);
+  }
+  reducedMotion.addEventListener('change', () => { if (reducedMotion.matches) pauseIfPlaying(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pauseIfPlaying(); });
   byId('shuffle').addEventListener('click', () => {
     // Choose a different shape uniformly among the other fifteen.
     const current = (dimensions.inputs - 1) * 4 + dimensions.outputs - 1;

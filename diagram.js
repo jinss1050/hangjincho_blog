@@ -2,6 +2,7 @@
   const svgNS = "http://www.w3.org/2000/svg";
   const nodeColors = ["#a7dbba", "#fff2d8", "#f7b48d"];
   const lineColors = ["#a4cdb5", "#ded0ae"];
+  const traceColor = "#ffe39f";
   const diagrams = new WeakMap();
   let diagramCount = 0;
 
@@ -17,9 +18,66 @@
       });
       observer.observe(svg);
     }
+    if (state.graph !== graph) state.frame = null;
     state.graph = graph;
     drawDiagram(svg, state, Math.round(svg.getBoundingClientRect().width) || 480);
   };
+
+  window.highlightSweepDiagram = function highlightSweepDiagram(svg, frame, mode) {
+    const state = diagrams.get(svg);
+    if (!state) return;
+    state.frame = frame;
+    state.reverse = mode === "reverse";
+    paintFrame(svg, state);
+  };
+
+  function edgeCoordinates(a, b, startGap, endGap) {
+    const distance = Math.hypot(b.x - a.x, b.y - a.y);
+    const dx = (b.x - a.x) / distance;
+    const dy = (b.y - a.y) / distance;
+    return {
+      x1: a.x + startGap * dx, y1: a.y + startGap * dy,
+      x2: b.x - endGap * dx, y2: b.y - endGap * dy
+    };
+  }
+
+  function paintFrame(svg, state) {
+    const { frame, points, vertices, edges, flow, description, originalDescription } = state;
+    const current = frame && points.get(frame.nodeId);
+    const operands = new Set(current ? frame.neighbors : []);
+    flow.replaceChildren();
+    svg.classList.toggle("sweep-tracing", Boolean(current));
+    for (const [id, group] of vertices) {
+      group.classList.toggle("sweep-current", Boolean(current && id === frame.nodeId));
+      group.classList.toggle("sweep-operand", operands.has(id));
+    }
+    for (const { from, to, line } of edges) {
+      const source = state.reverse ? to : from;
+      const destination = state.reverse ? from : to;
+      const active = Boolean(current && destination === frame.nodeId && operands.has(source));
+      line.classList.toggle("sweep-replaced", active);
+      if (!active) continue;
+      const highlight = line.cloneNode(false);
+      const gap = state.radius + 6;
+      const ends = edgeCoordinates(points.get(source), current, gap, gap);
+      for (const [key, value] of Object.entries(ends)) highlight.setAttribute(key, value);
+      highlight.setAttribute("class", "sweep-flow-edge");
+      highlight.setAttribute("stroke", traceColor);
+      highlight.setAttribute("stroke-width", 2.65);
+      highlight.setAttribute("marker-end", "url(#" + state.prefix + "-arrow-2)");
+      flow.append(highlight);
+    }
+    let summary = originalDescription;
+    if (current) {
+      summary += " Current derivative at " + current.label + ".";
+      if (operands.size) {
+        const sources = [...operands].map(id => points.get(id).label);
+        summary += " Arrows lead from " + sources.join(", ") + " to " + current.label + ".";
+      }
+      if (Number.isFinite(frame.value)) summary += " Value " + Number(frame.value.toPrecision(5)) + ".";
+    }
+    description.textContent = summary;
+  }
 
   function drawDiagram(svg, state, availableWidth) {
     state.width = availableWidth;
@@ -71,27 +129,25 @@
       "Layers run " + (vertical ? "from top to bottom" : "from left to right") + ". " +
       layerDescriptions.join(", ") + ". Connections: " + connections.join(", ") + ".");
     const defs = element("defs");
-    lineColors.forEach((color, column) => {
+    [...lineColors, traceColor].forEach((color, column) => {
       const arrow = element("marker", {
         id: prefix + "-arrow-" + column, viewBox: "0 0 8 8",
-        refX: 7, refY: 4, markerWidth: 7, markerHeight: 7,
+        refX: 7, refY: 4, markerWidth: column === 2 ? 9 : 7, markerHeight: column === 2 ? 9 : 7,
         markerUnits: "userSpaceOnUse", orient: "auto"
       });
       arrow.append(element("path", { d: "M0 0.5 L7 4 L0 7.5 L1.5 4 Z", fill: color }));
       defs.append(arrow);
     });
 
-    const lines = element("g", { fill: "none" });
+    const lines = element("g", { class: "sweep-edges", fill: "none" });
+    const flow = element("g", { fill: "none", "aria-hidden": "true", "pointer-events": "none" });
+    const edgeElements = [];
     graph.edges.forEach(({ from, to, weight }) => {
       const a = points.get(from);
       const b = points.get(to);
       // Approach the circumference along each edge's own angle so arrows fan out.
-      const distance = Math.hypot(b.x - a.x, b.y - a.y);
-      const dx = (b.x - a.x) / distance;
-      const dy = (b.y - a.y) / distance;
       const path = element("line", {
-        x1: a.x + (radius + 1) * dx, y1: a.y + (radius + 1) * dy,
-        x2: b.x - (radius + 3) * dx, y2: b.y - (radius + 3) * dy,
+        ...edgeCoordinates(a, b, radius + 1, radius + 3),
         stroke: lineColors[a.kind], "stroke-width": 1.65,
         "marker-end": "url(#" + prefix + "-arrow-" + a.kind + ")"
       });
@@ -99,13 +155,16 @@
       path.append(element("title", {}, Number.isFinite(weight)
         ? edgeLabel + ", weight " + Number(weight.toFixed(3)) : edgeLabel));
       lines.append(path);
+      edgeElements.push({ from, to, line: path });
     });
 
     const vertices = element("g");
-    points.forEach(({ x, y, kind, label, value }) => {
-      const group = element("g", { transform: "translate(" + x + " " + y + ")" });
+    const vertexElements = new Map();
+    points.forEach(({ id, x, y, kind, label, value }) => {
+      const group = element("g", { class: "sweep-vertex", transform: "translate(" + x + " " + y + ")" });
       group.append(
         element("title", {}, Number.isFinite(value) ? label + " = " + Number(value.toFixed(3)) : label),
+        element("ellipse", { class: "sweep-ring", rx: radius + 3.5, ry: radius + 3.5, fill: "none" }),
         element("circle", { r: radius, fill: nodeColors[kind] }),
         element("text", {
           x: 0, y: 0, dy: "0.32em", fill: "#162d2f", "text-anchor": "middle",
@@ -113,11 +172,17 @@
         }, label)
       );
       vertices.append(group);
+      vertexElements.set(id, group);
     });
     svg.setAttribute("viewBox", "0 0 " + width + " " + height);
     svg.setAttribute("role", "img");
     svg.setAttribute("aria-labelledby", title.id);
     svg.setAttribute("aria-describedby", description.id);
-    svg.replaceChildren(title, description, defs, headings, lines, vertices);
+    svg.replaceChildren(title, description, defs, headings, lines, flow, vertices);
+    Object.assign(state, {
+      points, radius, flow, description, originalDescription: description.textContent,
+      edges: edgeElements, vertices: vertexElements
+    });
+    if (state.frame || svg.classList.contains("sweep-tracing")) paintFrame(svg, state);
   }
 })();

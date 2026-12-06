@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f8f7f1">
   <title>Which way takes less work? · Hangjin Cho</title>
-  <link rel="stylesheet" href="./styles.css?v=layers">
-  <script defer src="./graph.js?v=layers"></script>
-  <script defer src="./diagram.js?v=layers"></script>
-  <script defer src="./playground.js?v=layers"></script>
+  <link rel="stylesheet" href="./styles.css?v=trace">
+  <script defer src="./graph.js?v=trace"></script>
+  <script defer src="./diagram.js?v=trace"></script>
+  <script defer src="./playground.js?v=trace"></script>
 </head>
 <body id="top">
   <header class="masthead">
@@ -36,8 +36,24 @@
         </div>
         <div class="lab">
           <div class="graph-pane">
+            <div class="trace-summary" id="trace-summary" hidden>
+              <h3 id="verdict" tabindex="-1"></h3>
+              <p id="counts"></p>
+            </div>
             <div class="graph-frame">
               <svg id="graph" viewBox="0 0 480 200" role="img" aria-label="Computation graph"></svg>
+            </div>
+            <div class="trace-player" id="trace-player" hidden>
+              <div class="trace-key">
+                <p id="seed-caption"></p>
+                <span class="key-current">Current node</span><span class="key-operand">Contributors</span>
+              </div>
+              <p id="calculation" aria-atomic="true"></p>
+              <div class="transport" role="group" aria-label="Calculation playback">
+                <button type="button" id="play">Play</button>
+                <button type="button" id="step">Step</button>
+                <button type="button" id="replay">Replay</button>
+              </div>
             </div>
             <div class="shape-controls">
               <div class="size-control">
@@ -66,7 +82,7 @@
               </div>
             </div>
           </div>
-          <div class="quiz">
+          <div class="quiz" id="quiz">
             <p class="overline">Your prediction</p>
             <h3>Which mode needs fewer sweeps?</h3>
             <p>Find every input–output derivative. Start each sweep at one input or one output.</p>
@@ -76,34 +92,30 @@
               <button type="button" data-answer="tie" aria-pressed="false"><span aria-hidden="true">=</span>Same count</button>
             </div>
           </div>
+          <section id="proof" class="proof" aria-labelledby="matrix-title" hidden>
+            <h3 id="matrix-title">The Jacobian</h3>
+            <p>Forward fills a column per input. Reverse fills a row per output.</p>
+            <div class="matrix-pane">
+              <div class="matrix-controls">
+                <div class="mode-switch" role="group" aria-label="Sweep direction">
+                  <button type="button" data-mode="forward" aria-pressed="true">Forward</button>
+                  <button type="button" data-mode="reverse" aria-pressed="false">Reverse</button>
+                </div>
+                <button type="button" id="next-seed">Next seed</button>
+              </div>
+              <table id="matrix" aria-label="Jacobian, output derivatives by input"></table>
+            </div>
+            <button type="button" class="predict-again" id="predict-again">Predict again</button>
+          </section>
         </div>
         <noscript>Enable JavaScript to run the graph experiment.</noscript>
         <p class="sr-only" id="announcement" role="status"></p>
-        <section id="proof" class="proof" aria-labelledby="verdict" hidden>
-          <div class="proof-copy">
-            <p class="overline">The Jacobian</p>
-            <h3 id="verdict" tabindex="-1"></h3>
-            <p id="counts"></p>
-            <p>Nudge one input. Its effect on every output fills one column. Trace one output back to every input to fill one row.</p>
-          </div>
-          <div class="matrix-pane">
-            <div class="matrix-controls">
-              <div class="mode-switch" role="group" aria-label="Sweep direction">
-                <button type="button" data-mode="forward" aria-pressed="true">Forward</button>
-                <button type="button" data-mode="reverse" aria-pressed="false">Reverse</button>
-              </div>
-              <button type="button" id="next-seed">Next seed</button>
-            </div>
-            <table id="matrix" aria-label="Jacobian, output derivatives by input"></table>
-            <p id="seed-caption" aria-live="polite"></p>
-          </div>
-        </section>
       </section>
       <section class="field-note" id="field-note" aria-labelledby="note-heading">
         <div><p class="overline">Field note</p><h2 id="note-heading">Why train backward?</h2></div>
         <div class="note-text">
-          <p>Hidden nodes apply tanh to weighted sums. Each extra layer adds chain-rule steps to a sweep. The input and output counts still determine how many sweeps fill the Jacobian.</p>
-          <p>Backpropagation starts at the loss and runs in reverse. Millions of parameters can feed that one loss, so a single reverse sweep gives every parameter gradient. Actual runtime also depends on hardware and memory.</p>
+          <p>Hidden nodes apply tanh to weighted sums. Each highlighted edge contributes its local derivative times the derivative carried to it. Contributions add where paths meet.</p>
+          <p>Extra layers add work per sweep. Millions of parameters can feed one loss, so one reverse sweep gives every parameter gradient. Runtime also depends on hardware and memory.</p>
         </div>
       </section>
     </article>

@@ -127,6 +127,27 @@ h1 em { display: block; color: var(--green); font-weight: 400; }
 .graph-frame { display: flex; flex: 1; flex-direction: column; justify-content: center; padding: 1.35rem clamp(.45rem, 1.6vw, 1.3rem) .9rem; }
 .graph-headings { font: 12px var(--mono); letter-spacing: .065em; text-transform: uppercase; }
 #graph { display: block; width: 100%; height: auto; overflow: visible; }
+.trace-summary, .trace-player { padding: .8rem clamp(.8rem, 2vw, 1.5rem); background: #1c3435; }
+.trace-summary { border-bottom: 1px solid #47605e; }
+.trace-summary h3 { font-size: clamp(1.45rem, 2.4vw, 2rem); line-height: 1.15; }
+#counts { margin-top: .15rem; font-size: .92rem; color: #d6e5d4; }
+.trace-player { border-top: 1px solid #47605e; }
+#seed-caption { font: 600 .82rem/1.4 var(--mono); color: #bfe6c7; }
+.trace-key { display: flex; align-items: center; flex-wrap: wrap; gap: .2rem .85rem; }
+.trace-key > span { display: inline-flex; align-items: center; gap: .3rem; font-size: .78rem; color: #e5eade; }
+.trace-key > span::before { content: ''; width: .65rem; height: .65rem; box-sizing: border-box; border-radius: 50%; }
+.key-current::before { border: 2px solid #ffe39f; }
+.key-operand::before { border: 2px dotted #f7f4df; }
+#calculation { margin: .3rem 0 .62rem; font: 1rem/1.5 var(--mono); overflow-wrap: anywhere; }
+.chain-term { display: inline-flex; flex-direction: column; vertical-align: bottom; white-space: nowrap; }
+.chain-term small { line-height: 1.15; font-size: .76rem; color: #d7e5da; }
+.transport { display: flex; gap: .45rem; flex-wrap: wrap; }
+.transport button { min-width: 4.1rem; padding: .3rem .75rem; border: 1px solid #729183; border-radius: .32rem; background: #243f3d; color: #f1f3e8; font-size: .9rem; }
+.transport #play { background: #c6e7ca; color: #18352d; border-color: #c6e7ca; font-weight: 600; }
+.transport button:disabled { opacity: .57; }
+.transport button:not(:disabled):hover { box-shadow: inset 0 0 0 1px currentColor; }
+.transport button:focus-visible, .trace-summary h3:focus-visible { outline-color: #ffe39f; }
+#graph[data-playing="false"] .sweep-flow-edge { animation: none; }
 .shape-controls {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -183,18 +204,16 @@ h1 em { display: block; color: var(--green); font-weight: 400; }
 .choices button[aria-pressed="true"] span { color: var(--mint); }
 
 .proof {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  align-items: center;
-  gap: clamp(1.4rem, 4vw, 3.5rem);
-  padding: clamp(1.25rem, 2.8vw, 2.25rem);
-  margin-top: .9rem;
-  border: 1px solid #b5c3b0;
-  border-radius: .65rem;
-  background: #f0f2e8;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  padding: clamp(1.25rem, 2.6vw, 2rem);
+  background: #edf0e5;
 }
-.proof-copy > p:not(.overline) { margin-top: .6rem; }
-#counts { font-weight: 600; }
+.proof > p { color: #46564b; }
+.proof .matrix-pane { margin-block: 1rem; }
+.predict-again { align-self: start; padding: .3rem 0; border: 0; background: transparent; text-decoration: underline; text-underline-offset: .2em; font-size: .88rem; }
 .matrix-pane { min-width: 0; }
 .matrix-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
 .mode-switch { display: flex; padding: .16rem; border: 1px solid #a5b4a2; border-radius: 2rem; }
@@ -214,7 +233,7 @@ h1 em { display: block; color: var(--green); font-weight: 400; }
 #matrix th { color: var(--green); font-weight: 600; }
 #matrix .is-seed { background: #c8e4c9; color: #183c2e; font-weight: 700; }
 .matrix-pane:has([data-mode="reverse"][aria-pressed="true"]) #matrix .is-seed { background: #f3d3b7; color: #503825; }
-#seed-caption { margin-top: .6rem; color: var(--muted); font-size: .91rem; }
+#matrix .just-filled { outline: 2px solid #8d542f; outline-offset: -2px; }
 
 .field-note {
   display: grid;
@@ -258,4 +277,20 @@ footer > div { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; font-size: .87
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
+}
+
+/* The solid ring is the current derivative. Dotted rings identify its operands. */
+.sweep-ring { display: none; pointer-events: none; }
+.sweep-current .sweep-ring, .sweep-operand .sweep-ring { display: block; }
+.sweep-current .sweep-ring { stroke: #ffe39f; stroke-width: 2.8; }
+.sweep-operand .sweep-ring { stroke: #f7f4df; stroke-width: 1.9; stroke-dasharray: 2.6 2.4; }
+.sweep-tracing .sweep-vertex:not(.sweep-current, .sweep-operand) { opacity: .63; }
+.sweep-tracing .sweep-edges { opacity: .27; }
+.sweep-replaced { visibility: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  .sweep-flow-edge { animation: sweep-edge-flow .65s linear; }
+  @keyframes sweep-edge-flow {
+    from { stroke-dasharray: 7 4; stroke-dashoffset: 33; }
+    to { stroke-dasharray: 7 4; stroke-dashoffset: 0; }
+  }
 }

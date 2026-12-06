@@ -64,47 +64,58 @@
     return { layers: [inputs, ...hiddenLayers, outputs], edges };
   }
 
+  function traceSweep(graph, mode, seedIndex) {
+    if (mode !== 'forward' && mode !== 'reverse') {
+      throw new RangeError('Choose forward or reverse mode.');
+    }
+    const forward = mode === 'forward';
+    const [seeds, ...layers] = forward ? graph.layers : [...graph.layers].reverse();
+    if (!Number.isInteger(seedIndex) || seedIndex < 0 || seedIndex >= seeds.length) {
+      throw new RangeError('Choose a seed in the starting layer.');
+    }
+
+    // Both sweep directions use the same local partial d(to)/d(from) on each
+    // edge. The activation slope belongs to its destination, even in reverse.
+    const hidden = graph.layers.slice(1, -1).flat();
+    const slopes = new Map(hidden.map(node => [node.id, 1 - node.value ** 2]));
+    const links = new Map(graph.layers.flat().map(node => [node.id, []]));
+    for (const { from, to, weight } of graph.edges) {
+      const partial = weight * (slopes.get(to) ?? 1);
+      const [node, neighbor] = forward ? [to, from] : [from, to];
+      links.get(node).push({ neighbor, partial });
+    }
+
+    const seed = seeds[seedIndex];
+    const values = new Map(seeds.map(node => [node.id, Number(node === seed)]));
+    const frames = [{ nodeId: seed.id, neighbors: [], value: 1, factors: [], terms: [], seed: true }];
+    for (const layer of layers) {
+      for (const node of layer) {
+        const contributions = links.get(node.id);
+        const neighbors = contributions.map(link => link.neighbor);
+        const factors = contributions.map(link => ({
+          local: link.partial,
+          carried: values.get(link.neighbor),
+        }));
+        const terms = factors.map(({ local, carried }) => local * carried);
+        const value = terms.reduce((sum, term) => sum + term, 0);
+        values.set(node.id, value);
+        frames.push({ nodeId: node.id, neighbors, value, factors, terms, seed: false });
+      }
+    }
+    return frames;
+  }
+
   function derivatives(graph) {
     const inputs = graph.layers[0];
     const outputs = graph.layers.at(-1);
-    const hidden = graph.layers.slice(1, -1).flat();
-    const forwardOrder = [...hidden, ...outputs];
-    const reverseOrder = [...forwardOrder].reverse();
-    const incoming = new Map(graph.layers.flat().map(node => [node.id, []]));
-    for (const edge of graph.edges) incoming.get(edge.to).push(edge);
-
-    // tanh'(z) = 1 - tanh(z)². The linear output activation has slope 1.
-    const slope = new Map(hidden.map(node => [node.id, 1 - node.value ** 2]));
-    for (const output of outputs) slope.set(output.id, 1);
-
-    // A unit tangent on input j fills column j of the Jacobian.
-    const forward = outputs.map(() => []);
-    for (const seed of inputs) {
-      const tangent = new Map(inputs.map(input => [input.id, Number(input === seed)]));
-      for (const node of forwardOrder) {
-        let sum = 0;
-        for (const edge of incoming.get(node.id)) {
-          sum += edge.weight * tangent.get(edge.from);
-        }
-        tangent.set(node.id, slope.get(node.id) * sum);
-      }
-      outputs.forEach((node, i) => forward[i].push(tangent.get(node.id)));
-    }
-
-    // A unit adjoint on output i fills row i. Contributions from all paths add.
-    const reverse = outputs.map(seed => {
-      const adjoint = new Map([[seed.id, 1]]);
-      for (const node of reverseOrder) {
-        const delta = (adjoint.get(node.id) ?? 0) * slope.get(node.id);
-        for (const edge of incoming.get(node.id)) {
-          const previous = adjoint.get(edge.from) ?? 0;
-          adjoint.set(edge.from, previous + delta * edge.weight);
-        }
-      }
-      return inputs.map(node => adjoint.get(node.id));
-    });
+    // The last layer of each forward trace fills a column; a reverse trace fills a row.
+    const columns = inputs.map((_, j) =>
+      traceSweep(graph, 'forward', j).slice(-outputs.length).map(frame => frame.value));
+    const forward = outputs.map((_, i) => columns.map(column => column[i]));
+    const reverse = outputs.map((_, i) =>
+      traceSweep(graph, 'reverse', i).slice(-inputs.length).map(frame => frame.value));
     return { forward, reverse };
   }
 
-  window.SweepMath = { makeGraph, derivatives };
+  window.SweepMath = { makeGraph, derivatives, traceSweep };
 })();
