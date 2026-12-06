@@ -1,19 +1,106 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <title>Deep Learning Blog</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f7f1">
+  <title>Which way takes less work? · Hangjin Cho</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script defer src="./graph.js"></script>
+  <script defer src="./diagram.js"></script>
+  <script defer src="./playground.js"></script>
 </head>
-
-<body>
-
-    <h1>My Deep Learning Blog</h1>
-
-    <p>Welcome to my first GitHub Pages website.</p>
-
-    <button onclick="alert('Hello World!')">
-        Click Me
-    </button>
-
+<body id="top">
+  <header class="masthead">
+    <div class="frame masthead-inner">
+      <a class="brand" href="#top" aria-label="Hangjin Cho, back to top"><span class="brand-mark" aria-hidden="true">∂</span>Hangjin Cho</a>
+      <nav aria-label="Main navigation"><a href="#playground">Playground</a><a href="#field-note">Field note</a></nav>
+    </div>
+  </header>
+  <main class="frame">
+    <article>
+      <header class="intro">
+        <div class="headline">
+          <p class="topic">Deep learning notes <span>/</span> Automatic differentiation</p>
+          <h1>Which way takes <em>less work?</em></h1>
+        </div>
+        <p class="lede">One input, one output. In the textbook graph, either direction takes one sweep. If I add three inputs and one output, does backpropagation gain an edge?</p>
+      </header>
+      <section id="playground" aria-labelledby="lab-title">
+        <div class="section-line">
+          <h2 id="lab-title">The playground</h2>
+          <button class="shuffle" id="shuffle" type="button">
+            <svg aria-hidden="true" width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h2.5c3.5 0 5.5 10 9.5 10h3m-3-3 3 3-3 3M2 15h2.5c1.3 0 2.5-1.2 3.7-3.1M11.6 7.6C12.5 6 13.2 5 14.6 5H17m-3-3 3 3-3 3"/></svg>
+            Shuffle graph
+          </button>
+        </div>
+        <div class="lab">
+          <div class="graph-pane">
+            <div class="graph-frame">
+              <div class="column-heads" aria-hidden="true"><span>Inputs</span><span>Hidden</span><span>Outputs</span></div>
+              <svg id="graph" viewBox="0 0 480 200" role="img" aria-label="Computation graph"></svg>
+            </div>
+            <div class="shape-controls">
+              <div class="size-control">
+                <span id="inputs-label">Inputs</span>
+                <div role="group" aria-labelledby="inputs-label">
+                  <button type="button" data-size="inputs" data-delta="-1" aria-label="Remove an input">−</button>
+                  <output id="inputs">4</output>
+                  <button type="button" data-size="inputs" data-delta="1" aria-label="Add an input">+</button>
+                </div>
+              </div>
+              <div class="size-control">
+                <span id="outputs-label">Outputs</span>
+                <div role="group" aria-labelledby="outputs-label">
+                  <button type="button" data-size="outputs" data-delta="-1" aria-label="Remove an output">−</button>
+                  <output id="outputs">2</output>
+                  <button type="button" data-size="outputs" data-delta="1" aria-label="Add an output">+</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="quiz">
+            <p class="overline">Your prediction</p>
+            <h3>Which mode needs fewer sweeps?</h3>
+            <p>Find every input–output derivative. Start each sweep at one input or one output.</p>
+            <div class="choices" role="group" aria-label="Your prediction">
+              <button type="button" data-answer="forward" aria-pressed="false"><span aria-hidden="true">→</span>Forward mode</button>
+              <button type="button" data-answer="reverse" aria-pressed="false"><span aria-hidden="true">←</span>Reverse mode</button>
+              <button type="button" data-answer="tie" aria-pressed="false"><span aria-hidden="true">=</span>Same count</button>
+            </div>
+          </div>
+        </div>
+        <noscript>Enable JavaScript to run the graph experiment.</noscript>
+        <p class="sr-only" id="announcement" role="status"></p>
+        <section id="proof" class="proof" aria-labelledby="verdict" hidden>
+          <div class="proof-copy">
+            <p class="overline">The Jacobian</p>
+            <h3 id="verdict" tabindex="-1"></h3>
+            <p id="counts"></p>
+            <p>Nudge one input. Its effect on every output fills one column. Trace one output back to every input to fill one row.</p>
+          </div>
+          <div class="matrix-pane">
+            <div class="matrix-controls">
+              <div class="mode-switch" role="group" aria-label="Sweep direction">
+                <button type="button" data-mode="forward" aria-pressed="true">Forward</button>
+                <button type="button" data-mode="reverse" aria-pressed="false">Reverse</button>
+              </div>
+              <button type="button" id="next-seed">Next seed</button>
+            </div>
+            <table id="matrix" aria-label="Jacobian, output derivatives by input"></table>
+            <p id="seed-caption" aria-live="polite"></p>
+          </div>
+        </section>
+      </section>
+      <section class="field-note" id="field-note" aria-labelledby="note-heading">
+        <div><p class="overline">Field note</p><h2 id="note-heading">Why train backward?</h2></div>
+        <div class="note-text">
+          <p>When paths meet, the chain rule adds their contributions. Here each hidden node takes tanh of a weighted sum, and each output sums weighted hidden values.</p>
+          <p>Backpropagation starts at the loss and runs in reverse. Millions of parameters can feed that one loss, so a single reverse sweep gives every parameter gradient. Actual runtime also depends on hardware and memory.</p>
+        </div>
+      </section>
+    </article>
+  </main>
+  <footer class="frame"><span>References</span><div><a href="https://udlbook.github.io/udlbook/">Prince, <i>Understanding Deep Learning</i>, 7.12–13</a><a href="https://docs.jax.dev/en/latest/notebooks/autodiff_cookbook.html">JAX Autodiff Cookbook</a></div></footer>
 </body>
 </html>
