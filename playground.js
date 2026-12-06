@@ -61,6 +61,8 @@
     const seeds = forward ? inputs : outputs;
     const destinations = forward ? outputs : inputs;
     const nodes = new Map(graph.layers.flat().map(node => [node.id, node]));
+    let multiplies = 0;
+    let adds = 0;
     return seeds.flatMap((seedNode, seed) => {
       return window.SweepMath.traceSweep(graph, mode, seed).map(frame => {
         const endpoint = destinations.findIndex(node => node.id === frame.nodeId);
@@ -69,7 +71,20 @@
           column: forward ? seed : endpoint,
         };
         const sourceLabels = frame.neighbors.map(id => nodes.get(id).label);
-        return { ...frame, label: nodes.get(frame.nodeId).label, sourceLabels, seedLabel: seedNode.label, seedIndex: seed, cell };
+        // A seed has no terms. Joining k products takes k − 1 additions.
+        const products = frame.factors.length;
+        multiplies += products;
+        adds += Math.max(0, products - 1);
+        return {
+          ...frame,
+          label: nodes.get(frame.nodeId).label,
+          sourceLabels,
+          seedLabel: seedNode.label,
+          seedIndex: seed,
+          cell,
+          multiplies,
+          adds,
+        };
       });
     });
   }
@@ -139,6 +154,9 @@
     const playing = autoplay && !finished;
     const forward = mode === 'forward';
     const count = forward ? dimensions.inputs : dimensions.outputs;
+    byId('multiplication-count').textContent = frame.multiplies;
+    byId('addition-count').textContent = frame.adds;
+    byId('operation-count').textContent = frame.multiplies + frame.adds;
     byId('seed-caption').textContent = `${forward ? 'Forward' : 'Reverse'} · Sweep ${frame.seedIndex + 1}/${count} · Seed ${frame.seedLabel}${finished ? ' · Done' : ''}`;
     const readout = byId('calculation');
     readout.setAttribute('aria-live', playing ? 'off' : 'polite');

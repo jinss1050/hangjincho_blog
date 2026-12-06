@@ -97,7 +97,7 @@
           carried: values.get(link.neighbor),
         }));
         const terms = factors.map(({ local, carried }) => local * carried);
-        const value = terms.reduce((sum, term) => sum + term, 0);
+        const value = terms.length ? terms.reduce((sum, term) => sum + term) : 0;
         values.set(node.id, value);
         frames.push({ nodeId: node.id, neighbors, value, factors, terms, seed: false });
       }

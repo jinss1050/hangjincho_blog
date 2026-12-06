@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f8f7f1">
   <title>Which way takes less work? · Hangjin Cho</title>
-  <link rel="stylesheet" href="./styles.css?v=trace">
-  <script defer src="./graph.js?v=trace"></script>
+  <link rel="stylesheet" href="./styles.css?v=count">
+  <script defer src="./graph.js?v=count"></script>
   <script defer src="./diagram.js?v=trace"></script>
-  <script defer src="./playground.js?v=trace"></script>
+  <script defer src="./playground.js?v=count"></script>
 </head>
 <body id="top">
   <header class="masthead">
@@ -37,8 +37,15 @@
         <div class="lab">
           <div class="graph-pane">
             <div class="trace-summary" id="trace-summary" hidden>
-              <h3 id="verdict" tabindex="-1"></h3>
-              <p id="counts"></p>
+              <div class="trace-outcome">
+                <h3 id="verdict" tabindex="-1"></h3>
+                <p id="counts"></p>
+              </div>
+              <dl class="work-counter" id="work-counter" aria-label="Cumulative operations in the trace">
+                <div class="work-total"><dt>Trace operations</dt><dd id="operation-count">0</dd></div>
+                <div><dt>Multiplies</dt><dd id="multiplication-count">0</dd></div>
+                <div><dt>Adds</dt><dd id="addition-count">0</dd></div>
+              </dl>
             </div>
             <div class="graph-frame">
               <svg id="graph" viewBox="0 0 480 200" role="img" aria-label="Computation graph"></svg>
@@ -114,7 +121,7 @@
       <section class="field-note" id="field-note" aria-labelledby="note-heading">
         <div><p class="overline">Field note</p><h2 id="note-heading">Why train backward?</h2></div>
         <div class="note-text">
-          <p>Hidden nodes apply tanh to weighted sums. Each highlighted edge contributes its local derivative times the derivative carried to it. Contributions add where paths meet.</p>
+          <p>Hidden nodes apply tanh to weighted sums. Each edge multiplies a local derivative by the derivative it carries. The counter totals the multiplies and adds shown across sweeps.</p>
           <p>Extra layers add work per sweep. Millions of parameters can feed one loss, so one reverse sweep gives every parameter gradient. Runtime also depends on hardware and memory.</p>
         </div>
       </section>
