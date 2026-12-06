@@ -43,10 +43,14 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible {
   align-items: center;
   justify-content: space-between;
   min-height: 4.65rem;
+  gap: 1rem;
+  font: 600 1.22rem var(--sans);
+  letter-spacing: -.045em;
   border-bottom: 1px solid var(--ink);
 }
 .brand, nav { display: flex; align-items: center; }
-.brand { gap: .65rem; font: 600 1.22rem var(--sans); letter-spacing: -.045em; text-decoration: none; }
+.brand { gap: .65rem; text-decoration: none; }
+.masthead-label { font-size: .88em; color: var(--muted); text-align: right; }
 .brand-mark {
   display: grid;
   width: 2rem;
@@ -274,7 +278,8 @@ footer > div { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; font-size: .87
   footer { flex-direction: column; gap: .45rem; }
 }
 @media (max-width: 23.75rem) {
-  .brand { gap: .4rem; font-size: 1rem; }
+  .masthead-inner { font-size: 1rem; }
+  .brand { gap: .4rem; }
   .brand-mark { width: 1.65rem; font-size: 1.25rem; }
   nav { gap: .7rem; }
   nav a { font-size: .8rem; }
