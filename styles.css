@@ -64,7 +64,7 @@ nav a:hover, footer a:hover { color: var(--green); text-decoration: underline; }
 .intro {
   display: grid;
   grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
-  align-items: end;
+  align-items: start;
   gap: clamp(2rem, 6vw, 5rem);
   padding-block: clamp(2.75rem, 5vw, 4.25rem) clamp(2.9rem, 5vw, 4.6rem);
 }
@@ -76,8 +76,9 @@ nav a:hover, footer a:hover { color: var(--green); text-decoration: underline; }
 }
 .topic span { padding-inline: .36em; color: #79927c; }
 .headline { container-type: inline-size; }
+.intro h1, .intro .lede { text-box: trim-start cap alphabetic; }
 h1 {
-  margin: .95rem 0 0 -.055em;
+  margin-left: -.055em;
   font-size: clamp(2.6rem, 14.4cqi, 6.2rem);
   line-height: .97;
   letter-spacing: -.063em;
