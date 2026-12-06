@@ -72,7 +72,7 @@ nav a:hover, footer a:hover { color: var(--green); text-decoration: underline; }
   gap: clamp(2rem, 6vw, 5rem);
   padding-block: clamp(2.75rem, 5vw, 4.25rem) clamp(2.9rem, 5vw, 4.6rem);
 }
-.topic, .overline, footer > span {
+.topic, footer > span {
   color: var(--green);
   font: 600 .77rem/1.45 var(--mono);
   letter-spacing: .095em;
@@ -196,7 +196,8 @@ h1 em { display: block; color: var(--green); font-weight: 400; }
   background: #edf0e5;
 }
 .quiz h3, .proof h3 { margin: .58rem 0; font-size: clamp(1.7rem, 2.9vw, 2.45rem); line-height: 1.06; letter-spacing: -.045em; }
-.quiz > p:not(.overline) { color: #46564b; font-size: 1rem; line-height: 1.44; }
+.quiz h3 { margin-top: 0; }
+.quiz > p { color: #46564b; font-size: 1rem; line-height: 1.44; }
 .choices { display: grid; gap: .42rem; margin-top: 1.15rem; }
 .choices button {
   display: flex;
@@ -250,13 +251,15 @@ h1 em { display: block; color: var(--green); font-weight: 400; }
 
 .field-note {
   display: grid;
+  align-items: start;
   grid-template-columns: minmax(0, .85fr) minmax(0, 1.45fr);
   gap: clamp(1.2rem, 6vw, 5rem);
   padding-block: 2rem 2.7rem;
   margin-top: clamp(2.2rem, 4.5vw, 3.5rem);
   border-top: 1px solid var(--line);
 }
-.field-note h2 { margin-top: .45rem; font-size: clamp(2rem, 3.5vw, 3rem); line-height: 1.08; letter-spacing: -.052em; }
+.field-note h2, .note-text > p:first-child { text-box: trim-start cap alphabetic; }
+.field-note h2 { font-size: clamp(2rem, 3.5vw, 3rem); line-height: 1.08; letter-spacing: -.052em; }
 .note-text { max-width: 65ch; color: #32463b; font-size: 1.05rem; line-height: 1.66; }
 .note-text p + p { margin-top: .75rem; }
 footer { display: flex; gap: 1rem 2rem; align-items: baseline; padding-block: 1.2rem 2rem; border-top: 1px solid var(--line); }

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f8f7f1">
   <title>Which way takes less work? · Hangjin Cho</title>
-  <link rel="stylesheet" href="./styles.css?v=masthead-label">
+  <link rel="stylesheet" href="./styles.css?v=section-headings">
   <script defer src="./graph.js?v=count"></script>
   <script defer src="./diagram.js?v=trace"></script>
   <script defer src="./playground.js?v=count"></script>
@@ -89,10 +89,9 @@
             </div>
           </div>
           <div class="quiz" id="quiz">
-            <p class="overline">Your prediction</p>
-            <h3>Which mode needs fewer sweeps?</h3>
+            <h3 id="prediction-question">Which mode needs fewer sweeps?</h3>
             <p>Find every input–output derivative. Start each sweep at one input or one output.</p>
-            <div class="choices" role="group" aria-label="Your prediction">
+            <div class="choices" role="group" aria-labelledby="prediction-question">
               <button type="button" data-answer="forward" aria-pressed="false"><span aria-hidden="true">→</span>Forward mode</button>
               <button type="button" data-answer="reverse" aria-pressed="false"><span aria-hidden="true">←</span>Reverse mode</button>
               <button type="button" data-answer="tie" aria-pressed="false"><span aria-hidden="true">=</span>Same count</button>
@@ -118,7 +117,7 @@
         <p class="sr-only" id="announcement" role="status"></p>
       </section>
       <section class="field-note" id="field-note" aria-labelledby="note-heading">
-        <div><p class="overline">Field note</p><h2 id="note-heading">Why train backward?</h2></div>
+        <h2 id="note-heading">Why train backward?</h2>
         <div class="note-text">
           <p>Hidden nodes apply tanh to weighted sums. Each edge multiplies a local derivative by the derivative it carries. The counter totals the multiplies and adds shown across sweeps.</p>
           <p>Extra layers add work per sweep. Millions of parameters can feed one loss, so one reverse sweep gives every parameter gradient. Runtime also depends on hardware and memory.</p>
