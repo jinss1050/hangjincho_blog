@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f8f7f1">
   <title>Which way takes less work? · Hangjin Cho</title>
-  <link rel="stylesheet" href="./styles.css">
-  <script defer src="./graph.js"></script>
-  <script defer src="./diagram.js"></script>
-  <script defer src="./playground.js"></script>
+  <link rel="stylesheet" href="./styles.css?v=layers">
+  <script defer src="./graph.js?v=layers"></script>
+  <script defer src="./diagram.js?v=layers"></script>
+  <script defer src="./playground.js?v=layers"></script>
 </head>
 <body id="top">
   <header class="masthead">
@@ -37,7 +37,6 @@
         <div class="lab">
           <div class="graph-pane">
             <div class="graph-frame">
-              <div class="column-heads" aria-hidden="true"><span>Inputs</span><span>Hidden</span><span>Outputs</span></div>
               <svg id="graph" viewBox="0 0 480 200" role="img" aria-label="Computation graph"></svg>
             </div>
             <div class="shape-controls">
@@ -47,6 +46,14 @@
                   <button type="button" data-size="inputs" data-delta="-1" aria-label="Remove an input">−</button>
                   <output id="inputs">4</output>
                   <button type="button" data-size="inputs" data-delta="1" aria-label="Add an input">+</button>
+                </div>
+              </div>
+              <div class="size-control">
+                <span id="depth-label">Hidden layers</span>
+                <div role="group" aria-labelledby="depth-label">
+                  <button type="button" data-size="depth" data-delta="-1" aria-label="Remove a hidden layer">−</button>
+                  <output id="depth">2</output>
+                  <button type="button" data-size="depth" data-delta="1" aria-label="Add a hidden layer">+</button>
                 </div>
               </div>
               <div class="size-control">
@@ -95,7 +102,7 @@
       <section class="field-note" id="field-note" aria-labelledby="note-heading">
         <div><p class="overline">Field note</p><h2 id="note-heading">Why train backward?</h2></div>
         <div class="note-text">
-          <p>When paths meet, the chain rule adds their contributions. Here each hidden node takes tanh of a weighted sum, and each output sums weighted hidden values.</p>
+          <p>Hidden nodes apply tanh to weighted sums. Each extra layer adds chain-rule steps to a sweep. The input and output counts still determine how many sweeps fill the Jacobian.</p>
           <p>Backpropagation starts at the loss and runs in reverse. Millions of parameters can feed that one loss, so a single reverse sweep gives every parameter gradient. Actual runtime also depends on hardware and memory.</p>
         </div>
       </section>

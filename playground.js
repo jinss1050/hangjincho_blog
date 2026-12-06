@@ -5,14 +5,14 @@
   const sizeButtons = document.querySelectorAll('[data-size]');
   const answerButtons = document.querySelectorAll('[data-answer]');
   const modeButtons = document.querySelectorAll('[data-mode]');
-  const dimensions = { inputs: 4, outputs: 2 };
+  const dimensions = { inputs: 4, depth: 2, outputs: 2 };
   let graph;
   let jacobians;
   let mode = 'forward';
   let seed = 0;
 
   function showGraph(announce = true) {
-    graph = window.SweepMath.makeGraph(dimensions.inputs, dimensions.outputs);
+    graph = window.SweepMath.makeGraph(dimensions.inputs, dimensions.outputs, Math.random, dimensions.depth);
     jacobians = window.SweepMath.derivatives(graph);
     window.renderSweepDiagram(byId('graph'), graph);
     for (const [kind, count] of Object.entries(dimensions)) {
@@ -25,7 +25,9 @@
     for (const button of answerButtons) button.setAttribute('aria-pressed', 'false');
     byId('proof').hidden = true;
     if (announce) {
-      byId('announcement').textContent = `New graph with ${dimensions.inputs} inputs and ${dimensions.outputs} outputs.`;
+      const describe = (n, unit) => `${n} ${unit}${n === 1 ? '' : 's'}`;
+      const { inputs, depth, outputs } = dimensions;
+      byId('announcement').textContent = `New graph with ${describe(inputs, 'input')}, ${describe(depth, 'hidden layer')} and ${describe(outputs, 'output')}.`;
     }
   }
 
@@ -38,7 +40,8 @@
   }
 
   function drawMatrix() {
-    const [inputs, , outputs] = graph.layers;
+    const inputs = graph.layers[0];
+    const outputs = graph.layers.at(-1);
     const forward = mode === 'forward';
     const table = byId('matrix');
     table.replaceChildren();
