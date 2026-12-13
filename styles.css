@@ -23,7 +23,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 button { font: inherit; color: inherit; cursor: pointer; }
 button:disabled { cursor: default; }
 a { color: inherit; text-underline-offset: .21em; }
-a:focus-visible, button:focus-visible, [tabindex]:focus-visible {
+a:focus-visible, button:focus-visible, summary:focus-visible, [tabindex]:focus-visible {
   outline: 3px solid #ac5529;
   outline-offset: 3px;
 }
@@ -249,19 +249,40 @@ h1 em { display: block; color: var(--green); font-weight: 400; }
 .matrix-pane:has([data-mode="reverse"][aria-pressed="true"]) #matrix .is-seed { background: #f3d3b7; color: #503825; }
 #matrix .just-filled { outline: 2px solid #8d542f; outline-offset: -2px; }
 
-.field-note {
+.mode-examples {
   display: grid;
   align-items: start;
-  grid-template-columns: minmax(0, .85fr) minmax(0, 1.45fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: clamp(1.2rem, 6vw, 5rem);
-  padding-block: 2rem 2.7rem;
+  padding-bottom: 1.4rem;
   margin-top: clamp(2.2rem, 4.5vw, 3.5rem);
   border-top: 1px solid var(--line);
 }
-.field-note h2, .note-text > p:first-child { text-box: trim-start cap alphabetic; }
-.field-note h2 { font-size: clamp(2rem, 3.5vw, 3rem); line-height: 1.08; letter-spacing: -.052em; }
-.note-text { max-width: 65ch; color: #32463b; font-size: 1.05rem; line-height: 1.66; }
-.note-text p + p { margin-top: .75rem; }
+.mode-example summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 1.25rem;
+  list-style: none;
+  cursor: pointer;
+}
+.mode-example summary::-webkit-details-marker { display: none; }
+.mode-example summary::after {
+  content: "";
+  flex: none;
+  width: .55rem;
+  height: .55rem;
+  margin-inline-end: .25rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+.mode-example[open] > summary::after { transform: rotate(225deg); }
+.mode-example:not([open]) > p { display: none; }
+.mode-example summary:hover { color: var(--green); }
+.mode-example h2 { font-size: clamp(1.45rem, 2.5vw, 2.12rem); line-height: 1.12; letter-spacing: -.045em; }
+.mode-example p { max-width: 65ch; padding-bottom: .6rem; color: #32463b; font-size: 1.05rem; line-height: 1.66; }
 footer { display: flex; gap: 1rem 2rem; align-items: baseline; padding-block: 1.2rem 2rem; border-top: 1px solid var(--line); }
 footer > div { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; font-size: .87rem; }
 
@@ -271,13 +292,14 @@ footer > div { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; font-size: .87
 }
 @media (max-width: 40rem) {
   .masthead-inner { min-height: 3.8rem; }
-  .intro, .lab, .proof, .field-note { grid-template-columns: minmax(0, 1fr); }
+  .intro, .lab, .proof, .mode-examples { grid-template-columns: minmax(0, 1fr); }
   .intro { gap: 1.15rem; padding-block: 2.35rem; }
   .lede { max-width: 44ch; }
   .topic { font-size: .74rem; letter-spacing: .05em; }
   .quiz, .proof { padding: 1.25rem; }
   .graph-frame { padding: .9rem .3rem .5rem; }
-  .field-note { gap: 1rem; padding-block: 1.5rem 2rem; }
+  .mode-examples { gap: 0; padding-bottom: .45rem; }
+  .mode-example + .mode-example { border-top: 1px solid var(--line); }
   footer { flex-direction: column; gap: .45rem; }
 }
 @media (max-width: 23.75rem) {
