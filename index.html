@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f8f7f1">
   <title>Which way takes less work? · Hangjin Cho</title>
-  <link rel="stylesheet" href="./styles.css?v=mode-examples">
+  <link rel="stylesheet" href="./styles.css?v=static-examples">
   <script defer src="./graph.js?v=count"></script>
   <script defer src="./diagram.js?v=trace"></script>
   <script defer src="./playground.js?v=count"></script>
@@ -117,14 +117,14 @@
         <p class="sr-only" id="announcement" role="status"></p>
       </section>
       <section class="mode-examples" id="field-note" aria-label="Applications of automatic differentiation">
-        <details class="mode-example" id="reverse-mode-example" name="mode-example" open>
-          <summary><h2>Reverse Mode — Training a Language Model</h2></summary>
+        <section class="mode-example" id="reverse-mode-example">
+          <h2>Reverse Mode — Training a Language Model</h2>
           <p>A language model learns to predict the next token. It scores possible tokens at each position, and the errors from these predictions are averaged into a single loss value. Training requires gradients for all the model’s weights. Reverse mode starts from the loss and finds all these gradients in <strong>one pass</strong>. Forward mode, starting from one weight at a time, would need as many passes as there are weights.</p>
-        </details>
-        <details class="mode-example" id="forward-mode-example" name="mode-example">
-          <summary><h2>Forward Mode — Testing Image Brightness</h2></summary>
+        </section>
+        <section class="mode-example" id="forward-mode-example">
+          <h2>Forward Mode — Testing Image Brightness</h2>
           <p>An image classifier gives scores for 1,000 classes. To test its response to a small change in lighting, all pixels are scaled by the same brightness factor. Forward mode starts from this single factor and finds how <strong>all 1,000 class scores change in one pass</strong>. Reverse mode would need one pass per class score. The results show which scores are most sensitive to changes in brightness.</p>
-        </details>
+        </section>
       </section>
     </article>
   </main>
