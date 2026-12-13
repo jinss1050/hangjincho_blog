@@ -7,7 +7,7 @@
   const modeButtons = document.querySelectorAll('[data-mode]');
   const dimensions = { inputs: 4, depth: 2, outputs: 2 };
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const frameDuration = 950;
+  let frameDuration;
   let graph;
   let mode = 'forward';
   let timeline = [];
@@ -22,6 +22,8 @@
   function showQuestion() {
     clearPlayback();
     timeline = [];
+    byId('graph').dataset.playing = 'false';
+    byId('announcement').textContent = '';
     byId('quiz').hidden = false;
     for (const id of ['proof', 'trace-summary', 'trace-player']) byId(id).hidden = true;
     for (const button of answerButtons) button.setAttribute('aria-pressed', 'false');
@@ -30,6 +32,9 @@
 
   function showGraph(announce = true) {
     graph = window.SweepMath.makeGraph(dimensions.inputs, dimensions.outputs, Math.random, dimensions.depth);
+    // Use the same pace in both directions, with shorter steps for larger graphs.
+    frameDuration = Math.max(340, Math.min(850, 5200 / graph.layers.flat().length));
+    byId('graph').style.setProperty('--flow-duration', Math.min(650, frameDuration * .85) + 'ms');
     window.renderSweepDiagram(byId('graph'), graph);
     showQuestion();
     for (const [kind, count] of Object.entries(dimensions)) {
@@ -146,18 +151,25 @@
     readout.append(' ≈ ' + formatFactor(frame.value));
   }
 
+  function advance(autoplay) {
+    if (cursor + 1 < timeline.length) showFrame(cursor + 1, autoplay);
+    else if (mode === 'forward') startMode('reverse', autoplay);
+  }
+
   function showFrame(index, autoplay) {
     clearPlayback();
     cursor = index;
     const frame = timeline[cursor];
-    const finished = cursor === timeline.length - 1;
-    const playing = autoplay && !finished;
     const forward = mode === 'forward';
+    const lastInMode = cursor === timeline.length - 1;
+    const finished = lastInMode && !forward;
+    const playing = autoplay && !finished;
     const count = forward ? dimensions.inputs : dimensions.outputs;
     byId('multiplication-count').textContent = frame.multiplies;
     byId('addition-count').textContent = frame.adds;
     byId('operation-count').textContent = frame.multiplies + frame.adds;
-    byId('seed-caption').textContent = `${forward ? 'Forward' : 'Reverse'} · Sweep ${frame.seedIndex + 1}/${count} · Seed ${frame.seedLabel}${finished ? ' · Done' : ''}`;
+    const status = lastInMode ? (forward ? ' · Reverse next' : ' · Done') : '';
+    byId('seed-caption').textContent = `${forward ? 'Forward' : 'Reverse'} · Sweep ${frame.seedIndex + 1}/${count} · Seed ${frame.seedLabel}${status}`;
     const readout = byId('calculation');
     readout.setAttribute('aria-live', playing ? 'off' : 'polite');
     drawEquation(readout, frame, count);
@@ -169,11 +181,13 @@
     svg.dataset.playing = String(playing);
     window.highlightSweepDiagram(svg, frame, mode);
     drawMatrix(frame);
-    if (playing) timer = window.setTimeout(() => showFrame(cursor + 1, true), frameDuration);
+    // Leave the completed forward matrix visible before starting the reverse trace.
+    if (playing) timer = window.setTimeout(() => advance(true), lastInMode ? 1600 : frameDuration);
   }
 
   function startMode(direction, autoplay) {
     mode = direction;
+    byId('announcement').textContent = mode === 'forward' ? 'Forward mode, followed by reverse mode.' : 'Reverse mode.';
     for (const button of modeButtons) button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
     timeline = buildTimeline();
     showFrame(0, autoplay);
@@ -195,10 +209,10 @@
     }
     byId('quiz').hidden = true;
     for (const id of ['proof', 'trace-summary', 'trace-player']) byId(id).hidden = false;
-    byId('announcement').textContent = '';
-    startMode(winner === 'tie' ? 'forward' : winner, !reducedMotion.matches);
+    startMode('forward', true);
     byId('verdict').focus({ preventScroll: true });
-    if (byId('trace-summary').getBoundingClientRect().top < 0) {
+    if (byId('trace-summary').getBoundingClientRect().top < 0 ||
+        byId('trace-player').getBoundingClientRect().bottom > window.innerHeight) {
       byId('trace-summary').scrollIntoView({ block: 'start', behavior: 'instant' });
     }
   }
@@ -213,11 +227,11 @@
     button.addEventListener('click', () => answer(button.dataset.answer));
   }
   for (const button of modeButtons) {
-    button.addEventListener('click', () => startMode(button.dataset.mode, timer !== null));
+    button.addEventListener('click', () => startMode(button.dataset.mode, timer !== null || byId('play').disabled));
   }
   byId('play').addEventListener('click', () => showFrame(cursor, timer === null));
-  byId('step').addEventListener('click', () => showFrame(cursor + 1, false));
-  byId('replay').addEventListener('click', () => showFrame(0, !reducedMotion.matches));
+  byId('step').addEventListener('click', () => advance(false));
+  byId('replay').addEventListener('click', () => startMode('forward', true));
   byId('predict-again').addEventListener('click', () => {
     showQuestion();
     answerButtons[0].focus();

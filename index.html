@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f8f7f1">
   <title>Which way takes less work? · Hangjin Cho</title>
-  <link rel="stylesheet" href="./styles.css?v=textbook">
+  <link rel="stylesheet" href="./styles.css?v=both-passes">
   <script defer src="./graph.js?v=count"></script>
   <script defer src="./diagram.js?v=trace"></script>
-  <script defer src="./playground.js?v=count"></script>
+  <script defer src="./playground.js?v=both-passes"></script>
 </head>
 <body id="top">
   <header class="masthead">
@@ -63,10 +63,10 @@
               <div class="transport" role="group" aria-label="Calculation playback">
                 <button type="button" id="play">Play</button>
                 <button type="button" id="step">Step</button>
-                <button type="button" id="replay">Replay</button>
+                <button type="button" id="replay">Replay both</button>
               </div>
             </div>
-            <div class="shape-controls">
+            <div class="shape-controls" role="group" aria-label="Graph dimensions" aria-describedby="limits">
               <div class="size-control">
                 <span id="inputs-label">Inputs</span>
                 <div role="group" aria-labelledby="inputs-label">
@@ -91,6 +91,7 @@
                   <button type="button" data-size="outputs" data-delta="1" aria-label="Add an output">+</button>
                 </div>
               </div>
+              <p id="limits">Up to 4 inputs, 4 hidden layers, and 4 outputs.</p>
             </div>
           </div>
           <div class="quiz" id="quiz">
@@ -104,7 +105,7 @@
           </div>
           <section id="proof" class="proof" aria-labelledby="matrix-title" hidden>
             <h3 id="matrix-title">The Jacobian</h3>
-            <p>Forward fills a column per input. Reverse fills a row per output.</p>
+            <p>Watch forward mode fill one column per input, then reverse mode fill one row per output.</p>
             <div class="matrix-pane">
               <div class="matrix-controls">
                 <div class="mode-switch" role="group" aria-label="Sweep direction">

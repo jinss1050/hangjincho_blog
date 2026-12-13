@@ -159,14 +159,19 @@ h1 em { display: block; color: var(--green); font-weight: 400; }
 .work-counter .work-total { grid-column: 1 / -1; justify-content: space-between; }
 .work-total dt { font-size: .92rem; color: #f2f5e9; }
 .work-total dd { font-size: 1.5rem; color: #ffe39f; }
-.trace-player { border-top: 1px solid #47605e; }
+.trace-player { container-type: inline-size; border-top: 1px solid #47605e; }
 #seed-caption { font: 600 .82rem/1.4 var(--mono); color: #bfe6c7; }
 .trace-key { display: flex; align-items: center; flex-wrap: wrap; gap: .2rem .85rem; }
 .trace-key > span { display: inline-flex; align-items: center; gap: .3rem; font-size: .78rem; color: #e5eade; }
 .trace-key > span::before { content: ''; width: .65rem; height: .65rem; box-sizing: border-box; border-radius: 50%; }
 .key-current::before { border: 2px solid #ffe39f; }
 .key-operand::before { border: 2px dotted #f7f4df; }
-#calculation { margin: .3rem 0 .62rem; font: 1rem/1.5 var(--mono); overflow-wrap: anywhere; }
+/* Reserve room for the labelled products so the playback buttons stay in reach. */
+#calculation { min-height: 2.4rem; margin: .3rem 0 .62rem; font: 1rem/1.5 var(--mono); overflow-wrap: anywhere; }
+@container (max-width: 35rem) {
+  #calculation { min-height: 4.8rem; }
+  #seed-caption { flex-basis: 100%; }
+}
 .chain-term { display: inline-flex; flex-direction: column; vertical-align: bottom; white-space: nowrap; }
 .chain-term small { line-height: 1.15; font-size: .76rem; color: #d7e5da; }
 .transport { display: flex; gap: .45rem; flex-wrap: wrap; }
@@ -203,6 +208,14 @@ h1 em { display: block; color: var(--green); font-weight: 400; }
 .size-control button:not(:disabled):hover { background: #3b564c; }
 .size-control button:focus-visible { outline-color: #f7b48d; }
 .size-control output { min-width: 1.45rem; text-align: center; font: 600 1rem/1 var(--mono); }
+#limits {
+  grid-column: 1 / -1;
+  padding: .32rem .4rem 0;
+  color: #c5d8ce;
+  text-align: center;
+  text-wrap: balance;
+  font-size: .85rem;
+}
 .quiz {
   display: flex;
   flex-direction: column;
@@ -338,7 +351,7 @@ footer > div { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; font-size: .87
 .sweep-tracing .sweep-edges { opacity: .27; }
 .sweep-replaced { visibility: hidden; }
 @media (prefers-reduced-motion: no-preference) {
-  .sweep-flow-edge { animation: sweep-edge-flow .65s linear; }
+  .sweep-flow-edge { animation: sweep-edge-flow var(--flow-duration, .65s) linear; }
   @keyframes sweep-edge-flow {
     from { stroke-dasharray: 7 4; stroke-dashoffset: 33; }
     to { stroke-dasharray: 7 4; stroke-dashoffset: 0; }
